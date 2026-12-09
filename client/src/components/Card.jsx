@@ -1,0 +1,75 @@
+import { motion } from "framer-motion";
+import "./card.css";
+
+const SPECIAL = {
+  skip: { glyph: "⊘", text: "SKIP" },
+  reverse: { glyph: "⇄", text: "REVERSE" },
+  draw2: { glyph: "+2", text: "DRAW TWO" },
+  wild: { glyph: "✦", text: "WILD" },
+  wild4: { glyph: "+4", text: "DRAW FOUR" },
+};
+
+export default function Card({
+  card,
+  back = false,
+  size = "md",
+  playable = false,
+  dim = false,
+  onClick,
+  delay = 0,
+  initial = { scale: 0.6, opacity: 0, y: 30 },
+}) {
+  const cls = ["card", `card-${size}`];
+  if (playable) cls.push("card-playable");
+  if (dim) cls.push("card-dim");
+
+  let content;
+  if (back) {
+    cls.push("card-back");
+    content = (
+      <>
+        <div className="back-ring">YK</div>
+        <div className="back-label">YOUKNOW</div>
+      </>
+    );
+  } else {
+    const info = SPECIAL[card.value];
+    const corner = info ? info.glyph : card.value;
+    cls.push(card.color === "wild" ? "card-wild" : `card-${card.color}`);
+    content = (
+      <>
+        <span className="card-corner card-tl">{corner}</span>
+        <span className="card-corner card-tr">YK</span>
+        <div className="card-center">
+          <div className="card-circle">
+            <span className={info ? "card-big small" : "card-big"}>{corner}</span>
+            {info && <span className="card-text">{info.text}</span>}
+          </div>
+        </div>
+        <span className="card-corner card-bl">YK</span>
+        <span className="card-corner card-br">{corner}</span>
+      </>
+    );
+  }
+
+  return (
+    <motion.div
+      className={cls.join(" ")}
+      onClick={playable ? onClick : undefined}
+      initial={initial}
+      animate={{
+        scale: 1,
+        opacity: 1,
+        y: 0,
+        rotate: 0,
+        transition: { type: "spring", stiffness: 260, damping: 22, delay },
+      }}
+      exit={{ scale: 0.5, opacity: 0, y: -60 }}
+      whileHover={playable ? { y: -18, scale: 1.06, zIndex: 20 } : undefined}
+      whileTap={playable ? { scale: 0.95 } : undefined}
+      transition={{ type: "spring", stiffness: 400, damping: 25 }}
+    >
+      {content}
+    </motion.div>
+  );
+}

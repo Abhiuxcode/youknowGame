@@ -1,0 +1,57 @@
+.card {
+  --w: 96px;
+  width: var(--w);
+  height: calc(var(--w) * 1.45);
+  font-size: calc(var(--w) / 10);
+  border-radius: 1.5em;
+  border: 2px solid #fff;
+  position: relative;
+  flex-shrink: 0;
+  user-select: none;
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+.card-sm { --w: 64px; }
+.card-lg { --w: 128px; }
+
+.card-red    { background: linear-gradient(180deg, #E63946 0%, #1A1A2E 100%); }
+.card-blue   { background: linear-gradient(180deg, #457B9D 0%, #1A1A2E 100%); }
+.card-green  { background: linear-gradient(180deg, #2A9D8F 0%, #1A1A2E 100%); }
+.card-yellow { background: linear-gradient(180deg, #F4A261 0%, #1A1A2E 100%); }
+.card-wild   { background: linear-gradient(135deg, #E63946, #7B2D8E 35%, #4361EE 65%, #2A9D8F); }
+.card-back {
+  background: linear-gradient(180deg, #7B2D8E 0%, #1A1A2E 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+}
+
+.card-corner { position: absolute; font-weight: 800; font-size: 1.3em; line-height: 1; }
+.card-tl { top: 0.9em; left: 0.9em; }
+.card-tr { top: 0.9em; right: 0.9em; opacity: 0.7; font-size: 1.1em; }
+.card-bl { bottom: 0.9em; left: 0.9em; opacity: 0.7; font-size: 1.1em; transform: rotate(180deg); }
+.card-br { bottom: 0.9em; right: 0.9em; transform: rotate(180deg); }
+
+.card-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.card-circle {
+  width: 6em; height: 6em; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.card-big { font-size: 3.8em; font-weight: 800; line-height: 1; }
+.card-big.small { font-size: 2.3em; }
+.card-text { font-size: 0.8em; font-weight: 800; letter-spacing: 0.04em; margin-top: 0.2em; }
+
+.back-ring {
+  width: 4.6em; height: 4.6em; border-radius: 50%;
+  border: 2px solid var(--gold);
+  display: grid; place-items: center;
+  font-weight: 800; font-size: 1.5em;
+}
+.back-label { font-size: 1em; font-weight: 800; letter-spacing: 0.06em; }
+
+.card-playable { cursor: pointer; box-shadow: 0 0 16px rgba(255, 255, 255, 0.5), 0 6px 16px rgba(0, 0, 0, 0.45); }
+.card-dim { filter: brightness(0.5) saturate(0.6); }
