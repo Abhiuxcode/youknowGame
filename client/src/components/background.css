@@ -1,0 +1,22 @@
+.bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.orb { position: absolute; border-radius: 50%; filter: blur(70px); opacity: 0.45; will-change: transform; }
+.orb1 { width: 46vmax; height: 46vmax; left: -14vmax; top: -12vmax; background: radial-gradient(circle, #E63946 0%, transparent 68%); animation: drift1 26s ease-in-out infinite alternate; }
+.orb2 { width: 42vmax; height: 42vmax; right: -12vmax; top: 4vmax; background: radial-gradient(circle, #4361EE 0%, transparent 68%); animation: drift2 32s ease-in-out infinite alternate; }
+.orb3 { width: 38vmax; height: 38vmax; left: 12vmax; bottom: -16vmax; background: radial-gradient(circle, #7B2D8E 0%, transparent 68%); animation: drift3 29s ease-in-out infinite alternate; }
+.orb4 { width: 30vmax; height: 30vmax; right: 8vmax; bottom: -8vmax; background: radial-gradient(circle, #2A9D8F 0%, transparent 68%); animation: drift4 35s ease-in-out infinite alternate; opacity: 0.35; }
+.orb5 { width: 26vmax; height: 26vmax; left: 38vmax; top: 18vmax; background: radial-gradient(circle, #F4A261 0%, transparent 68%); animation: drift5 38s ease-in-out infinite alternate; opacity: 0.22; }
+@keyframes drift1 { to { transform: translate(22vmax, 14vmax) scale(1.2); } }
+@keyframes drift2 { to { transform: translate(-20vmax, 16vmax) scale(0.85); } }
+@keyframes drift3 { to { transform: translate(18vmax, -14vmax) scale(1.15); } }
+@keyframes drift4 { to { transform: translate(-16vmax, -12vmax) scale(1.25); } }
+@keyframes drift5 { to { transform: translate(-14vmax, 10vmax) scale(0.8); } }
+
+.ghost { position: absolute; width: 90px; height: 130px; border-radius: 14px; border: 2px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.03); will-change: transform; }
+.g1 { left: 8%; top: 62%; animation: floaty1 20s ease-in-out infinite alternate; }
+.g2 { right: 10%; top: 12%; animation: floaty2 24s ease-in-out infinite alternate; }
+.g3 { left: 46%; top: 76%; animation: floaty3 28s ease-in-out infinite alternate; }
+@keyframes floaty1 { from { transform: rotate(-14deg) translateY(0); } to { transform: rotate(10deg) translateY(-60px); } }
+@keyframes floaty2 { from { transform: rotate(16deg) translateY(0); } to { transform: rotate(-8deg) translateY(70px); } }
+@keyframes floaty3 { from { transform: rotate(-6deg) translateX(0); } to { transform: rotate(14deg) translateX(80px); } }
+
+@media (prefers-reduced-motion: reduce) { .orb, .ghost { animation: none; } }

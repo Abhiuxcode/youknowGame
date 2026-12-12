@@ -13,15 +13,15 @@ export default function Card({
   card,
   back = false,
   size = "md",
-  playable = false,
-  dim = false,
+  width,
+  interactive = false,
+  shake = false,
   onClick,
   delay = 0,
   initial = { scale: 0.6, opacity: 0, y: 30 },
 }) {
   const cls = ["card", `card-${size}`];
-  if (playable) cls.push("card-playable");
-  if (dim) cls.push("card-dim");
+  if (interactive) cls.push("card-interactive");
 
   let content;
   if (back) {
@@ -55,18 +55,23 @@ export default function Card({
   return (
     <motion.div
       className={cls.join(" ")}
-      onClick={playable ? onClick : undefined}
+      style={width ? { "--w": `${width}px` } : undefined}
+      onClick={interactive ? onClick : undefined}
       initial={initial}
       animate={{
         scale: 1,
         opacity: 1,
         y: 0,
         rotate: 0,
-        transition: { type: "spring", stiffness: 260, damping: 22, delay },
+        x: shake ? [0, -10, 10, -7, 7, 0] : 0,
+        transition: {
+          default: { type: "spring", stiffness: 260, damping: 22, delay },
+          x: { duration: 0.4 },
+        },
       }}
       exit={{ scale: 0.5, opacity: 0, y: -60 }}
-      whileHover={playable ? { y: -18, scale: 1.06, zIndex: 20 } : undefined}
-      whileTap={playable ? { scale: 0.95 } : undefined}
+      whileHover={interactive ? { y: -18, scale: 1.06, zIndex: 20 } : undefined}
+      whileTap={interactive ? { scale: 0.95 } : undefined}
       transition={{ type: "spring", stiffness: 400, damping: 25 }}
     >
       {content}

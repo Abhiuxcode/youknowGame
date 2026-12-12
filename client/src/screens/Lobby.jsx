@@ -5,6 +5,7 @@ import Avatar from "../components/Avatar";
 export default function Lobby({ state }) {
   const [copied, setCopied] = useState("");
   const [error, setError] = useState("");
+  const [starting, setStarting] = useState(false);
   const isHost = state.hostId === state.you;
   const count = state.players.length;
   const emptySlots = Math.max(4, count) - count;
@@ -15,10 +16,15 @@ export default function Lobby({ state }) {
     setTimeout(() => setCopied(""), 1500);
   };
 
-  const start = () =>
+  const start = () => {
+    setStarting(true);
     socket.emit("startGame", null, (res) => {
-      if (!res.ok) setError(res.error);
+      if (!res.ok) {
+        setError(res.error);
+        setStarting(false);
+      }
     });
+  };
 
   const leave = () => {
     window.location.href = window.location.pathname;
@@ -61,8 +67,8 @@ export default function Lobby({ state }) {
           {count < 2
             ? "Need at least 2 players to start..."
             : isHost
-            ? "Ready! Press Start Game."
-            : "Waiting for the host to start..."}
+              ? "Ready! Press Start Game."
+              : "Waiting for the host to start..."}
         </p>
       </div>
 
@@ -77,11 +83,13 @@ export default function Lobby({ state }) {
 
       <div className="row center">
         {isHost && (
-          <button className="btn btn-coral" disabled={count < 2} onClick={start}>Start Game</button>
+          <button className="btn btn-coral" disabled={count < 2 || starting} onClick={start}>
+            {starting ? <><span className="spinner" />Starting...</> : "Start Game"}
+          </button>
         )}
         <button className="btn btn-ghost" onClick={leave}>Leave Room</button>
       </div>
       <div className="error center">{error}</div>
     </div>
-  );
+  )
 }

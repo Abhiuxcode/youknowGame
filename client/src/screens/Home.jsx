@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { socket } from "../socket";
 
-export default function Home() {
+export default function Home({ connected }) {
   const [name, setName] = useState(localStorage.getItem("yk_name") || "");
   const [code, setCode] = useState(new URLSearchParams(window.location.search).get("room") || "");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState("");
 
   const check = () => {
     if (!name.trim()) {
@@ -18,16 +19,24 @@ export default function Home() {
 
   const create = () => {
     if (!check()) return;
+    setLoading("create");
     socket.emit("createRoom", name, (res) => {
-      if (!res.ok) setError(res.error);
+      if (!res.ok) {
+        setError(res.error);
+        setLoading("");
+      }
     });
   };
 
   const join = () => {
     if (!check()) return;
     if (code.length !== 4) return setError("Room code has 4 letters");
+    setLoading("join");
     socket.emit("joinRoom", { code, name }, (res) => {
-      if (!res.ok) setError(res.error);
+      if (!res.ok) {
+        setError(res.error);
+        setLoading("");
+      }
     });
   };
 
@@ -49,7 +58,9 @@ export default function Home() {
         <div className="home-grid">
           <div className="home-card">
             <div className="label">New game</div>
-            <button className="btn btn-green" onClick={create}>Create Room</button>
+            <button className="btn btn-green" disabled={!connected || !!loading} onClick={create}>
+              {loading === "create" ? <><span className="spinner" />Creating...</> : "Create Room"}
+            </button>
           </div>
           <div className="home-card">
             <div className="label">Have a code?</div>
@@ -60,9 +71,12 @@ export default function Home() {
               placeholder="ABCD"
               onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ""))}
             />
-            <button className="btn btn-blue" onClick={join}>Join Game</button>
+            <button className="btn btn-blue" disabled={!connected || !!loading} onClick={join}>
+              {loading === "join" ? <><span className="spinner" />Joining...</> : "Join Game"}
+            </button>
           </div>
         </div>
+        {!connected && <div className="wake">Waking up the server... this can take up to a minute.</div>}
         <div className="error">{error}</div>
       </div>
     </div>

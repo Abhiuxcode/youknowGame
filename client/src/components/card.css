@@ -55,3 +55,4 @@
 
 .card-playable { cursor: pointer; box-shadow: 0 0 16px rgba(255, 255, 255, 0.5), 0 6px 16px rgba(0, 0, 0, 0.45); }
 .card-dim { filter: brightness(0.5) saturate(0.6); }
+.card-interactive { cursor: pointer; }
