@@ -14,14 +14,18 @@ export default function Card({
   back = false,
   size = "md",
   width,
+  tint,
+  highlight = false,
   interactive = false,
   shake = false,
   onClick,
   delay = 0,
   initial = { scale: 0.6, opacity: 0, y: 30 },
+  exit = { scale: 0.5, opacity: 0, y: -60 },
 }) {
   const cls = ["card", `card-${size}`];
   if (interactive) cls.push("card-interactive");
+  if (highlight) cls.push("card-drawn");
 
   let content;
   if (back) {
@@ -35,7 +39,8 @@ export default function Card({
   } else {
     const info = SPECIAL[card.value];
     const corner = info ? info.glyph : card.value;
-    cls.push(card.color === "wild" ? "card-wild" : `card-${card.color}`);
+    // a Wild that has been played takes the color the player chose
+    cls.push(card.color === "wild" ? (tint ? `card-${tint}` : "card-wild") : `card-${card.color}`);
     content = (
       <>
         <span className="card-corner card-tl">{corner}</span>
@@ -69,7 +74,7 @@ export default function Card({
           x: { duration: 0.4 },
         },
       }}
-      exit={{ scale: 0.5, opacity: 0, y: -60 }}
+      exit={exit}
       whileHover={interactive ? { y: -18, scale: 1.06, zIndex: 20 } : undefined}
       whileTap={interactive ? { scale: 0.95 } : undefined}
       transition={{ type: "spring", stiffness: 400, damping: 25 }}

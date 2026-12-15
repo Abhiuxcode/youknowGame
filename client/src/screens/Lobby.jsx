@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { socket } from "../socket";
+import { leaveRoom } from "../session";
 import Avatar from "../components/Avatar";
 
 export default function Lobby({ state }) {
@@ -26,9 +27,7 @@ export default function Lobby({ state }) {
     });
   };
 
-  const leave = () => {
-    window.location.href = window.location.pathname;
-  };
+  const leave = () => leaveRoom();
 
   return (
     <div className="page">
@@ -67,8 +66,8 @@ export default function Lobby({ state }) {
           {count < 2
             ? "Need at least 2 players to start..."
             : isHost
-              ? "Ready! Press Start Game."
-              : "Waiting for the host to start..."}
+            ? "Ready! Press Start Game."
+            : "Waiting for the host to start..."}
         </p>
       </div>
 
@@ -76,7 +75,7 @@ export default function Lobby({ state }) {
         <h3>Match Rules</h3>
         <div className="rules">
           <div className="rule"><div className="label">Win</div><b>First to empty hand</b></div>
-          <div className="rule"><div className="label">Draw</div><b>Draw 1, then turn passes</b></div>
+          <div className="rule"><div className="label">Draw</div><b>Draw 1, play it if it fits</b></div>
           <div className="rule"><div className="label">Special cards</div><b className="accent">Skip, Reverse, +2, Wild, +4</b></div>
         </div>
       </div>
@@ -91,5 +90,5 @@ export default function Lobby({ state }) {
       </div>
       <div className="error center">{error}</div>
     </div>
-  )
+  );
 }

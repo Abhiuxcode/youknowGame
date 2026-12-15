@@ -1,0 +1,8 @@
+.home-card.solo { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.solo-info { display: flex; flex-direction: column; gap: 4px; }
+.solo-title { font-weight: 800; font-size: 16px; }
+.solo-sub { font-size: 13px; color: #a9b0c8; }
+.bots-pick { display: flex; gap: 8px; }
+.chip { background: #0d0d17; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 13px; }
+.chip.on { background: var(--electric); border-color: transparent; }
+@media (max-width: 640px) { .home-card.solo { flex-direction: column; align-items: stretch; } .bots-pick { justify-content: center; } }

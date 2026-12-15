@@ -1,0 +1,2 @@
+.reconnect { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 200; display: flex; align-items: center; gap: 10px; background: rgba(26, 26, 46, 0.96); border: 1px solid var(--coral); border-radius: 999px; padding: 8px 18px; font-weight: 700; font-size: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+.reconnect .spinner { margin-right: 0; }

@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { socket } from "../socket";
+import { leaveRoom } from "../session";
 import Avatar from "../components/Avatar";
 import "./game.css";
 
@@ -10,9 +11,7 @@ export default function GameOver({ state }) {
   const sorted = [...players].sort((a, b) => a.count - b.count);
 
   const rematch = () => socket.emit("startGame", null, () => {});
-  const back = () => {
-    window.location.href = window.location.pathname;
-  };
+  const back = () => leaveRoom();
 
   return (
     <div className="page">

@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { socket } from "../socket";
+import { saveSession } from "../session";
+import "./home.css";
 
 export default function Home({ connected }) {
   const [name, setName] = useState(localStorage.getItem("yk_name") || "");
   const [code, setCode] = useState(new URLSearchParams(window.location.search).get("room") || "");
+  const [bots, setBots] = useState(1);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState("");
 
@@ -17,28 +20,36 @@ export default function Home({ connected }) {
     return true;
   };
 
+  // Remember the seat, so the game can be rejoined after a lost connection
+  const done = (res) => {
+    if (!res.ok) {
+      setError(res.error);
+      setLoading("");
+    } else {
+      saveSession(res.code, res.key);
+    }
+  };
+
   const create = () => {
     if (!check()) return;
     setLoading("create");
-    socket.emit("createRoom", name, (res) => {
-      if (!res.ok) {
-        setError(res.error);
-        setLoading("");
-      }
-    });
+    socket.emit("createRoom", name, done);
   };
 
   const join = () => {
     if (!check()) return;
     if (code.length !== 4) return setError("Room code has 4 letters");
     setLoading("join");
-    socket.emit("joinRoom", { code, name }, (res) => {
-      if (!res.ok) {
-        setError(res.error);
-        setLoading("");
-      }
-    });
+    socket.emit("joinRoom", { code, name }, done);
   };
+
+  const playBot = () => {
+    if (!check()) return;
+    setLoading("bot");
+    socket.emit("createBotRoom", { name, bots }, done);
+  };
+
+  const busy = !connected || !!loading;
 
   return (
     <div className="page">
@@ -58,7 +69,7 @@ export default function Home({ connected }) {
         <div className="home-grid">
           <div className="home-card">
             <div className="label">New game</div>
-            <button className="btn btn-green" disabled={!connected || !!loading} onClick={create}>
+            <button className="btn btn-green" disabled={busy} onClick={create}>
               {loading === "create" ? <><span className="spinner" />Creating...</> : "Create Room"}
             </button>
           </div>
@@ -71,8 +82,25 @@ export default function Home({ connected }) {
               placeholder="ABCD"
               onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ""))}
             />
-            <button className="btn btn-blue" disabled={!connected || !!loading} onClick={join}>
+            <button className="btn btn-blue" disabled={busy} onClick={join}>
               {loading === "join" ? <><span className="spinner" />Joining...</> : "Join Game"}
+            </button>
+          </div>
+          <div className="home-card solo">
+            <div className="solo-info">
+              <div className="label">Solo / practice</div>
+              <div className="solo-title">Play with a bot</div>
+              <div className="solo-sub">Random bots, starts right away</div>
+            </div>
+            <div className="bots-pick">
+              {[1, 2, 3].map((n) => (
+                <button key={n} className={bots === n ? "chip on" : "chip"} onClick={() => setBots(n)}>
+                  {n} bot{n > 1 ? "s" : ""}
+                </button>
+              ))}
+            </div>
+            <button className="btn btn-coral" disabled={busy} onClick={playBot}>
+              {loading === "bot" ? <><span className="spinner" />Starting...</> : "Play with a bot"}
             </button>
           </div>
         </div>

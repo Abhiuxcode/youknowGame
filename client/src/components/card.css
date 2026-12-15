@@ -16,7 +16,7 @@
 
 .card-red    { background: linear-gradient(180deg, #E63946 0%, #1A1A2E 100%); }
 .card-blue   { background: linear-gradient(180deg, #457B9D 0%, #1A1A2E 100%); }
-.card-green  { background: linear-gradient(180deg, #2A9D8F 0%, #1A1A2E 100%); }
+.card-green  { background: linear-gradient(180deg, #3ECF4C 0%, #1A1A2E 100%); }
 .card-yellow { background: linear-gradient(180deg, #F4A261 0%, #1A1A2E 100%); }
 .card-wild   { background: linear-gradient(135deg, #E63946, #7B2D8E 35%, #4361EE 65%, #2A9D8F); }
 .card-back {
