@@ -4,12 +4,16 @@ import { socket } from "../socket";
 import { leaveRoom } from "../session";
 import { buzz, softChime, feedbackOn, setFeedback } from "../sfx";
 import Card from "../components/Card";
+import Hand from "../components/Hand";
 import Avatar from "../components/Avatar";
 import { TimerRing, Clock } from "../components/TurnTimer";
 import "./game.css";
 
+// Which side of your cards your profile sits on: "right" or "left"
+const PROFILE_SIDE = "right";
+
 const COLORS = ["red", "blue", "green", "yellow"];
-const COLOR_NAMES = { red: "Crimson Red", blue: "Ocean Blue", green: "Vivid Green", yellow: "Sunset Gold" };
+const COLOR_NAMES = { red: "Crimson Red", blue: "Ocean Blue", green: "Vivid Green", yellow: "Sunny Yellow" };
 const SPECIAL_NAMES = { skip: "Skip", reverse: "Reverse", draw2: "+2", wild: "Wild", wild4: "Wild +4" };
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -40,8 +44,7 @@ function flyOffsets(from, to) {
   };
 }
 
-// A soft curved path around the table from the player who just played to the player whose turn it is,
-// travelling in the direction of play (clockwise or counter-clockwise)
+// A soft curved path around the table from the player who just played to the player whose turn it is
 function buildSweep(a, b, c, dir, vp) {
   const cx = c.left + c.width / 2;
   const cy = c.top + c.height / 2;
@@ -59,7 +62,7 @@ function buildSweep(a, b, c, dir, vp) {
   else while (delta >= -0.05) delta -= Math.PI * 2;
   const pts = [];
   for (let i = 0; i <= 48; i++) {
-    const t = 0.08 + 0.84 * (i / 48); // stop just short of both avatars
+    const t = 0.08 + 0.84 * (i / 48);
     const th = A.th + delta * t;
     const r = A.r + (B.r - A.r) * t;
     pts.push({ x: cx + rx * r * Math.cos(th), y: cy + ry * r * Math.sin(th) });
@@ -71,39 +74,68 @@ function buildSweep(a, b, c, dir, vp) {
   return { key: Date.now(), d, head: { x: last.x, y: last.y, deg } };
 }
 
+// The visible size of the screen, measured with JavaScript (the old 100dvh was wrong on some phones)
 function useViewport() {
-  const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
+  const read = () => ({ w: Math.round(window.innerWidth), h: Math.round(window.innerHeight) });
+  const [vp, setVp] = useState(read);
   useEffect(() => {
-    const on = () => setVp({ w: window.innerWidth, h: window.innerHeight });
-    window.addEventListener("resize", on);
-    window.addEventListener("orientationchange", on);
+    const update = () =>
+      setVp((old) => {
+        const next = read();
+        return next.w === old.w && next.h === old.h ? old : next;
+      });
+    const later = () => [120, 350, 800].forEach((ms) => setTimeout(update, ms));
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("orientationchange", later);
+    window.addEventListener("pageshow", update);
+    document.addEventListener("visibilitychange", update);
+    document.addEventListener("fullscreenchange", later);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", update);
+    const poll = setInterval(update, 500);
     return () => {
-      window.removeEventListener("resize", on);
-      window.removeEventListener("orientationchange", on);
+      window.removeEventListener("resize", update);
+      window.removeEventListener("orientationchange", later);
+      window.removeEventListener("pageshow", update);
+      document.removeEventListener("visibilitychange", update);
+      document.removeEventListener("fullscreenchange", later);
+      if (window.visualViewport) window.visualViewport.removeEventListener("resize", update);
+      clearInterval(poll);
     };
   }, []);
   return vp;
 }
 
-// Opponents sit on a half circle above the table: the next player on the left, then across, then right
-function seatPosition(j, m) {
-  const phi = ((180 - ((j + 1) * 180) / (m + 1)) * Math.PI) / 180;
-  return { x: 50 + 42 * Math.cos(phi), y: 3 + 30 * (1 - Math.sin(phi)) };
+// Where opponents sit around the table: 1 across, 2 left+right, 3 left+across+right, more on an arc
+function seatSlots(m) {
+  if (m === 1) return [{ kind: "top", x: 50, y: 0 }];
+  if (m === 2) return [{ kind: "left", x: 9, y: 14 }, { kind: "right", x: 91, y: 14 }];
+  if (m === 3) return [{ kind: "left", x: 9, y: 14 }, { kind: "top", x: 50, y: 0 }, { kind: "right", x: 91, y: 14 }];
+  return Array.from({ length: m }, (_, j) => {
+    const phi = ((180 - ((j + 1) * 180) / (m + 1)) * Math.PI) / 180;
+    return { kind: "arc", x: 50 + 38 * Math.cos(phi), y: 26 * (1 - Math.sin(phi)) };
+  });
 }
 
-// Face-down cards under an opponent's avatar
-function MiniFan({ count, width }) {
-  const k = Math.min(count, 9);
-  const gap = width * 0.35;
+// Face-down cards of an opponent
+function MiniFan({ count, width, kind }) {
+  const vertical = kind === "left" || kind === "right";
+  const k = Math.min(count, vertical ? 7 : 10);
+  const gap = width * 0.34;
+  const len = gap * Math.max(0, k - 1) + width;
+  const thick = width * 1.45;
   return (
-    <div className="mini-fan" style={{ width: gap * Math.max(0, k - 1) + width, height: width * 1.45 }}>
-      {Array.from({ length: k }).map((_, i) => (
-        <span
-          key={i}
-          className="mini-card"
-          style={{ width, left: i * gap, transform: `rotate(${(i - (k - 1) / 2) * 7}deg)` }}
-        />
-      ))}
+    <div
+      className={vertical ? "mini-fan vertical" : "mini-fan"}
+      style={vertical ? { width: thick, height: len } : { width: len, height: thick }}
+    >
+      {Array.from({ length: k }).map((_, i) => {
+        const tilt = (i - (k - 1) / 2) * (vertical ? 4 : 6) * (kind === "right" ? -1 : 1);
+        const style = vertical
+          ? { width: thick, height: width, top: i * gap, left: 0, transform: `rotate(${tilt}deg)` }
+          : { width, height: thick, left: i * gap, bottom: 0, transform: `rotate(${tilt}deg)` };
+        return <span key={i} className="mini-card" style={style} />;
+      })}
       <span className="count-badge">{count}</span>
     </div>
   );
@@ -113,10 +145,10 @@ export default function Game({ state }) {
   const { players, hand, turnId, you, topCard, currentColor, deckCount, direction } = state;
   const yk = state.yk || [];
   const vp = useViewport();
-  const hw = clamp(vp.h * 0.155, 46, 100);
-  const pw = clamp(vp.h * 0.15, 46, 100);
-  const mw = clamp(vp.h * 0.052, 16, 36);
-  const av = clamp(vp.h * 0.085, 30, 54);
+  const hw = clamp(vp.h * 0.17, 46, 150);
+  const pw = clamp(vp.h * 0.15, 46, 140);
+  const mw = clamp(vp.h * 0.055, 16, 44);
+  const av = clamp(vp.h * 0.1, 32, 72);
 
   const [toast, setToast] = useState(null);
   const [pending, setPending] = useState(null);
@@ -128,6 +160,7 @@ export default function Game({ state }) {
   const [flights, setFlights] = useState([]);
   const [leaving, setLeaving] = useState(false);
   const [exiting, setExiting] = useState(false);
+  const [dropReady, setDropReady] = useState(false);
   const [fb, setFb] = useState(feedbackOn());
   const [, setTick] = useState(0);
   const refs = useRef({});
@@ -147,6 +180,7 @@ export default function Game({ state }) {
   const meIdx = Math.max(0, players.findIndex((p) => p.id === you));
   const me = players[meIdx];
   const others = [...players.slice(meIdx + 1), ...players.slice(0, meIdx)];
+  const slots = seatSlots(others.length);
   const tkey = `${turnId}-${state.turnEndsIn}`;
   const drawnId = state.drawn && state.drawn.by === you ? state.drawn.cardId : null;
 
@@ -157,7 +191,9 @@ export default function Game({ state }) {
   const shownTop = playing ? optimistic.card : topCard;
   const shownColor = playing ? optimistic.color : currentColor;
   const n = shownHand.length;
-  const step = n > 1 ? clamp((vp.w - 220 - hw) / (n - 1), hw * 0.28, hw * 0.62) : 0;
+  // the cards squeeze together to fit between the two buttons, however many you hold
+  const room = vp.w - 232 - hw * 0.7;
+  const step = n > 1 ? clamp((room - hw) / (n - 1), hw * 0.12, hw * 0.62) : 0;
   const overlap = n > 1 ? hw - step : 0;
 
   // Sends card backs flying from the draw pile to a player (their avatar, or my hand)
@@ -198,7 +234,6 @@ export default function Game({ state }) {
       const d = describe(e);
       if (d) setToast({ id: Date.now() + Math.random(), ...d });
       if (e.type === "play") {
-        // my own throw already flies from the card I tapped; other players' cards fly in from their avatar
         if (e.by === you && Date.now() - lastThrow.current < 2000) return;
         const from = refs.current[e.by]?.getBoundingClientRect();
         setFly(flyOffsets(from, discardRef.current?.getBoundingClientRect()));
@@ -309,24 +344,31 @@ export default function Game({ state }) {
     });
   };
 
-  const tryPlay = (card, el) => {
-    if (locked) return;
+  // returns false when the card can't be played (the hand then keeps it lifted)
+  const tryPlay = (card, rect) => {
+    if (locked) return false;
     if (!myTurn) {
       shake(card.id);
-      return showError(`Not your turn, ${current?.name} is playing`);
+      showError(`Not your turn, ${current?.name} is playing`);
+      return false;
     }
     if (drawnId && card.id !== drawnId) {
       shake(card.id);
-      return showError("Play the card you just drew, or press Keep");
+      showError("Play the card you just drew, or press Keep");
+      return false;
     }
     if (!canPlay(card)) {
       shake(card.id);
       const need = SPECIAL_NAMES[topCard.value] || topCard.value;
-      return showError(`Can't play that. Match ${COLOR_NAMES[currentColor]} or ${need}`);
+      showError(`Can't play that. Match ${COLOR_NAMES[currentColor]} or ${need}`);
+      return false;
     }
-    const rect = el?.getBoundingClientRect();
-    if (card.color === "wild") return setPending({ card, rect });
+    if (card.color === "wild") {
+      setPending({ card, rect });
+      return true;
+    }
     play(card, undefined, rect);
+    return true;
   };
 
   const draw = () => {
@@ -375,10 +417,57 @@ export default function Game({ state }) {
     }
   };
 
+  const profile = (
+    <div
+      className="seat-avatar me-avatar"
+      ref={(el) => {
+        refs.current[you] = el;
+      }}
+    >
+      <Avatar name={me.name} size={av} active={myTurn} />
+      {myTurn && <TimerRing key={tkey} ms={state.turnEndsIn} total={state.turnMs} />}
+      {myTurn && <Clock key={`c${tkey}`} ms={state.turnEndsIn} mini />}
+      <span className="seat-name">You</span>
+      <span className="count-badge">{n}</span>
+    </div>
+  );
+  const drawButton = drawnId ? (
+    <button className="btn btn-keep cta" onClick={keep}>Keep</button>
+  ) : (
+    <button className="btn btn-blue cta" onClick={draw}>Draw</button>
+  );
+  const ykButton = (
+    <button className={iNeedYK ? "btn btn-yk cta hot" : "btn btn-yk cta"} onClick={callYK}>
+      YK
+    </button>
+  );
+  const smashStack = (
+    <div className={smashable.length > 1 ? "smash-stack compact" : "smash-stack"}>
+      <AnimatePresence>
+        {smashable.map((y) => {
+          const target = players.find((p) => p.id === y.id);
+          return (
+            <motion.button
+              key={y.id}
+              className="btn btn-smash"
+              initial={{ scale: 0.4, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.4, opacity: 0 }}
+              onClick={() => smash(y.id)}
+            >
+              <small>{target?.name} forgot YK</small>
+              <span>{smashable.length > 1 ? `SMASH ${target?.name}` : "SMASH +2"}</span>
+            </motion.button>
+          );
+        })}
+      </AnimatePresence>
+    </div>
+  );
+
   return (
     <div
       className="game"
-      style={{ "--hw": `${hw}px`, "--pw": `${pw}px`, "--mw": `${mw}px`, "--av": `${av}px` }}
+      style={{ height: vp.h, "--hw": `${hw}px`, "--pw": `${pw}px`, "--mw": `${mw}px`, "--av": `${av}px` }}
     >
       <div className={myTurn ? "turn-glow on" : "turn-glow"} />
 
@@ -457,15 +546,15 @@ export default function Game({ state }) {
       </div>
 
       <div className="arena">
+        <div className="felt" />
+
         {others.map((p, j) => {
-          const pos = seatPosition(j, others.length);
+          const slot = slots[j];
           const active = p.id === turnId;
+          const exposed = smashable.some((y) => y.id === p.id);
+          const cls = ["seat", `seat-${slot.kind}`, p.offline ? "offline" : "", exposed ? "exposed" : ""].join(" ").trim();
           return (
-            <div
-              key={p.id}
-              className={p.offline ? "seat offline" : "seat"}
-              style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-            >
+            <div key={p.id} className={cls} style={{ left: `${slot.x}%`, top: `${slot.y}%` }}>
               <div
                 className="seat-avatar"
                 ref={(el) => {
@@ -475,150 +564,102 @@ export default function Game({ state }) {
                 <Avatar name={p.name} size={av} active={active} />
                 {active && <TimerRing key={tkey} ms={state.turnEndsIn} total={state.turnMs} />}
                 {active && <Clock key={`c${tkey}`} ms={state.turnEndsIn} mini />}
-                <span className="seat-name">{p.name}</span>
-                {p.bot && <span className="tag">BOT</span>}
-                {p.offline && <span className="tag warn">offline</span>}
+                <span className="seat-name">
+                  {p.name}
+                  {p.bot && <b className="tag">BOT</b>}
+                  {p.offline && <b className="tag warn">offline</b>}
+                </span>
               </div>
-              <MiniFan count={p.count} width={mw} />
+              <MiniFan count={p.count} width={mw} kind={slot.kind} />
             </div>
           );
         })}
 
         <div className="arena-band">
-          <div className="table-center">
-            <div className="piles">
-              <div className="ring" ref={ringRef}>
-                <div className="ring-flip" style={{ transform: direction === 1 ? "scaleX(1)" : "scaleX(-1)" }}>
-                  <svg className="ring-spin" viewBox="0 0 100 100">
-                    <defs>
-                      <marker id="yk-arrow" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto">
-                        <path d="M0 0 L4 2 L0 4 z" fill="rgba(255,255,255,0.6)" />
-                      </marker>
-                    </defs>
-                    <path
-                      d="M 93.23 65.73 A 46 46 0 0 1 10.16 73"
-                      fill="none"
-                      stroke="rgba(255,255,255,0.4)"
-                      strokeWidth="6"
-                      strokeLinecap="round"
-                      markerEnd="url(#yk-arrow)"
-                    />
-                    <path
-                      d="M 6.78 34.27 A 46 46 0 0 1 89.84 27"
-                      fill="none"
-                      stroke="rgba(255,255,255,0.4)"
-                      strokeWidth="6"
-                      strokeLinecap="round"
-                      markerEnd="url(#yk-arrow)"
-                    />
-                  </svg>
-                </div>
-              </div>
-
-              <div className="pile clickable" onClick={draw}>
-                <motion.div
-                  ref={drawRef}
-                  className="pile-card"
-                  animate={optimistic?.type === "draw" ? { scale: [1, 0.9, 1] } : { scale: 1 }}
-                  transition={{ duration: 0.35 }}
-                >
-                  <Card back width={pw} />
-                  <span className="pile-count">{deckCount}</span>
-                </motion.div>
-                <span>Draw</span>
-              </div>
-              <div className="pile">
-                <div className={`glow-${shownColor}`} ref={discardRef}>
-                  <Card
-                    key={shownTop.id}
-                    card={shownTop}
-                    width={pw}
-                    tint={shownTop.color === "wild" ? shownColor : undefined}
-                    initial={
-                      fly
-                        ? { x: fly.x, y: fly.y, scale: fly.s, opacity: 1 }
-                        : { scale: 1.5, rotate: -25, opacity: 0, y: -80 }
-                    }
+          <div className="piles">
+            <div className="ring" ref={ringRef}>
+              <div className="ring-flip" style={{ transform: direction === 1 ? "scaleX(1)" : "scaleX(-1)" }}>
+                <svg className="ring-spin" viewBox="0 0 100 100">
+                  <defs>
+                    <marker id="yk-arrow" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto">
+                      <path d="M0 0 L4 2 L0 4 z" fill="rgba(255,255,255,0.6)" />
+                    </marker>
+                  </defs>
+                  <path
+                    d="M 93.23 65.73 A 46 46 0 0 1 10.16 73"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.4)"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                    markerEnd="url(#yk-arrow)"
                   />
-                </div>
-                <span>Discard</span>
+                  <path
+                    d="M 6.78 34.27 A 46 46 0 0 1 89.84 27"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.4)"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                    markerEnd="url(#yk-arrow)"
+                  />
+                </svg>
               </div>
             </div>
 
-            <div className="smash-row">
-              <AnimatePresence>
-                {smashable.map((y) => {
-                  const target = players.find((p) => p.id === y.id);
-                  return (
-                    <motion.button
-                      key={y.id}
-                      className="btn btn-smash"
-                      initial={{ scale: 0.4, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      exit={{ scale: 0.4, opacity: 0 }}
-                      onClick={() => smash(y.id)}
-                    >
-                      SMASH {target?.name}! +2
-                    </motion.button>
-                  );
-                })}
-              </AnimatePresence>
+            <div className="pile clickable" onClick={draw}>
+              <motion.div
+                ref={drawRef}
+                className="pile-card"
+                animate={optimistic?.type === "draw" ? { scale: [1, 0.9, 1] } : { scale: 1 }}
+                transition={{ duration: 0.35 }}
+              >
+                <Card back width={pw} />
+                <span className="pile-count">{deckCount}</span>
+              </motion.div>
+              <span>Draw</span>
+            </div>
+            <div className="pile">
+              <div className={`glow-${shownColor}${dropReady ? " drop-ready" : ""}`} ref={discardRef}>
+                <Card
+                  key={shownTop.id}
+                  card={shownTop}
+                  width={pw}
+                  tint={shownTop.color === "wild" ? shownColor : undefined}
+                  initial={
+                    fly
+                      ? { x: fly.x, y: fly.y, scale: fly.s, opacity: 1 }
+                      : { scale: 1.5, rotate: -25, opacity: 0, y: -80 }
+                  }
+                />
+              </div>
+              <span>Discard</span>
             </div>
           </div>
         </div>
       </div>
 
       <div className="me-zone">
-        <div
-          className="seat-avatar me-avatar"
-          ref={(el) => {
-            refs.current[you] = el;
-          }}
-        >
-          <Avatar name={me.name} size={av} active={myTurn} />
-          {myTurn && <TimerRing key={tkey} ms={state.turnEndsIn} total={state.turnMs} />}
-          {myTurn && <Clock key={`c${tkey}`} ms={state.turnEndsIn} mini />}
-          <span className="seat-name">You</span>
-          <span className="count-badge">{n}</span>
-        </div>
-
         <div className="hand-line">
-          <div className="act left">
-            {drawnId ? (
-              <button className="btn btn-keep cta" onClick={keep}>Keep</button>
-            ) : (
-              <button className="btn btn-blue cta" onClick={draw}>Draw</button>
-            )}
+          <div className="side left">
+            {PROFILE_SIDE !== "left" && smashStack}
+            {PROFILE_SIDE === "left" && profile}
+            {drawButton}
           </div>
-          {/* HAND START */}
-          <div className="hand-row" ref={handRef} style={{ "--overlap": `${overlap}px` }}>
-            <AnimatePresence mode="popLayout">
-              {shownHand.map((c, i) => (
-                <motion.div
-                  key={c.id}
-                  layout="position"
-                  className="hand-slot"
-                  transition={{ type: "spring", stiffness: 380, damping: 34 }}
-                >
-                  <Card
-                    card={c}
-                    width={hw}
-                    interactive
-                    highlight={c.id === drawnId}
-                    shake={shakeId === c.id}
-                    delay={!dealt ? i * 0.07 : seen.current.has(c.id) ? 0 : 0.5}
-                    exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.08 } }}
-                    onClick={(e) => tryPlay(c, e.currentTarget)}
-                  />
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
-          {/* HAND END */}
-          <div className="act right">
-            <button className={iNeedYK ? "btn btn-yk cta hot" : "btn btn-yk cta"} onClick={callYK}>
-              YK
-            </button>
+          <Hand
+            cards={shownHand}
+            hw={hw}
+            overlap={overlap}
+            dealt={dealt}
+            seen={seen}
+            drawnId={drawnId}
+            shakeId={shakeId}
+            onPlay={tryPlay}
+            onThrowReady={setDropReady}
+            rowRef={handRef}
+          />
+          <div className="side right">
+            {PROFILE_SIDE === "left" && smashStack}
+            {PROFILE_SIDE !== "left" && profile}
+            {ykButton}
           </div>
         </div>
       </div>

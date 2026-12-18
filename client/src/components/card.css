@@ -17,7 +17,7 @@
 .card-red    { background: linear-gradient(180deg, #E63946 0%, #1A1A2E 100%); }
 .card-blue   { background: linear-gradient(180deg, #457B9D 0%, #1A1A2E 100%); }
 .card-green  { background: linear-gradient(180deg, #3ECF4C 0%, #1A1A2E 100%); }
-.card-yellow { background: linear-gradient(180deg, #F4A261 0%, #1A1A2E 100%); }
+.card-yellow { background: linear-gradient(180deg, #F7C93E 0%, #1A1A2E 100%); }
 .card-wild   { background: linear-gradient(135deg, #E63946, #7B2D8E 35%, #4361EE 65%, #2A9D8F); }
 .card-back {
   background: linear-gradient(180deg, #7B2D8E 0%, #1A1A2E 100%);
@@ -53,6 +53,9 @@
 }
 .back-label { font-size: 1em; font-weight: 800; letter-spacing: 0.06em; }
 
-.card-playable { cursor: pointer; box-shadow: 0 0 16px rgba(255, 255, 255, 0.5), 0 6px 16px rgba(0, 0, 0, 0.45); }
-.card-dim { filter: brightness(0.5) saturate(0.6); }
 .card-interactive { cursor: pointer; }
+
+/* shape that goes with each color: circle = red, square = blue, triangle = green, star = yellow */
+.card-suit { position: absolute; left: 50%; bottom: 0.7em; transform: translateX(-50%); font-size: 1.5em; line-height: 1; opacity: 0.9; }
+/* keeps white numbers readable on the bright yellow */
+.card-big, .card-corner, .card-text, .card-suit { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
