@@ -77,7 +77,7 @@ export default function App() {
   else screen = <GameOver state={state} />;
 
   const key = state ? state.phase : booting ? "boot" : "home";
-  const inGame = key === "playing";
+  const inGame = key === "playing" || key === "finished";
   // The game screen only fades, because a moving wrapper would break its full-screen layout
   const enter = inGame ? { opacity: 0 } : { opacity: 0, y: 28, scale: 0.98 };
   const exit = inGame

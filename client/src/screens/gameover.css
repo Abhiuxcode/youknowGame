@@ -1,0 +1,19 @@
+.over { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr 1.3fr; gap: 14px; align-items: center; max-width: 960px; margin: 0 auto; padding: 12px 16px; }
+.over-card { background: var(--near-black); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 22px; padding: 16px; max-height: 100%; overflow: auto; }
+.over-winner { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.over-winner h2 { font-size: clamp(22px, 6vh, 36px); font-weight: 800; }
+.over-crown { font-size: 34px; line-height: 1; }
+.over-sub { color: var(--gold); font-weight: 700; font-size: 14px; }
+.streak { background: rgba(244, 162, 97, 0.14); border: 1px solid rgba(244, 162, 97, 0.5); color: var(--gold); border-radius: 999px; padding: 5px 14px; font-weight: 800; font-size: 13px; }
+.over-stats h3 { font-size: 16px; margin-bottom: 10px; }
+.scores { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.score-row { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: 14px; padding: 8px 12px; }
+.score-row.win { border: 1px solid var(--gold); background: rgba(244, 162, 97, 0.1); }
+.score-row .rank { width: 22px; text-align: center; font-weight: 800; color: #8e96b3; }
+.score-row .name { flex: 1; font-weight: 700; font-size: 14px; }
+.score-row .wins { font-size: 12px; font-weight: 800; color: var(--gold); }
+.won-tag { color: #3ddc97; font-weight: 800; font-size: 13px; }
+.cards-left { color: var(--coral); font-weight: 800; font-size: 13px; }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
+.confetti span { position: absolute; top: 0; border-radius: 2px; }
+@media (max-width: 700px) and (orientation: portrait) { .over { grid-template-columns: 1fr; align-content: start; overflow: auto; } }

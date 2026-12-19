@@ -9,8 +9,6 @@ const SPECIAL = {
   wild4: { glyph: "+4", text: "DRAW FOUR" },
 };
 
-// A small shape on every colored card, so colors are never the only clue
-const SUIT = { red: "●", blue: "■", green: "▲", yellow: "★" };
 
 export default function Card({
   card,
@@ -42,7 +40,6 @@ export default function Card({
   } else {
     const info = SPECIAL[card.value];
     const corner = info ? info.glyph : card.value;
-    const suit = SUIT[card.color === "wild" ? tint : card.color];
     // a Wild that has been played takes the color the player chose
     cls.push(card.color === "wild" ? (tint ? `card-${tint}` : "card-wild") : `card-${card.color}`);
     content = (
@@ -55,7 +52,6 @@ export default function Card({
             {info && <span className="card-text">{info.text}</span>}
           </div>
         </div>
-        {suit && <span className="card-suit">{suit}</span>}
         <span className="card-corner card-bl">YK</span>
         <span className="card-corner card-br">{corner}</span>
       </>

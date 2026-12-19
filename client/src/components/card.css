@@ -55,7 +55,5 @@
 
 .card-interactive { cursor: pointer; }
 
-/* shape that goes with each color: circle = red, square = blue, triangle = green, star = yellow */
-.card-suit { position: absolute; left: 50%; bottom: 0.7em; transform: translateX(-50%); font-size: 1.5em; line-height: 1; opacity: 0.9; }
 /* keeps white numbers readable on the bright yellow */
-.card-big, .card-corner, .card-text, .card-suit { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+.card-big, .card-corner, .card-text { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }

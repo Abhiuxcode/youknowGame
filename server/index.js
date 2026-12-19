@@ -14,7 +14,7 @@ const io = new Server(server, { cors: { origin: "*" } });
 const num = (v, d) => (v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : d);
 
 const COLORS = ["red", "yellow", "green", "blue"];
-const YK_GRACE_MS = num(process.env.YK_GRACE_MS, 3000); // time to press YK before Smash opens
+const YK_GRACE_MS = num(process.env.YK_GRACE_MS, 0); // time to press YK before Smash opens
 const TURN_MS = num(process.env.TURN_MS, 10000); // time per turn
 const REJOIN_MS = num(process.env.REJOIN_MS, 60000); // how long a dropped player keeps their seat
 const CLUTCH_CHANCE = num(process.env.CLUTCH_CHANCE, 0.4); // chance of a "lucky draw" when you hold few cards
@@ -184,10 +184,11 @@ function autoPlay(room, playerId) {
 /* ---------- game actions ---------- */
 
 function startGame(room) {
+  const lastWinner = room.winner ? room.players.findIndex((p) => p.id === room.winner.id) : -1;
   room.deck = shuffle(buildDeck());
   room.discard = [];
   room.direction = 1;
-  room.turn = 0;
+  room.turn = lastWinner >= 0 ? lastWinner : 0;
   room.winner = null;
   room.yk = [];
   room.drawn = null;
@@ -224,6 +225,7 @@ function doPlay(room, me, cardId, color) {
     stopTimer(room);
     room.phase = "finished";
     room.winner = { id: me.id, name: me.name };
+    me.wins = (me.wins || 0) + 1;
     room.yk = [];
     return { ok: true };
   }
@@ -388,7 +390,7 @@ function sendState(room) {
       you: p.id,
       hostId: room.hostId,
       phase: room.phase,
-      players: room.players.map((x) => ({ id: x.id, name: x.name, count: x.hand.length, bot: x.bot, offline: x.offline })),
+      players: room.players.map((x) => ({ id: x.id, name: x.name, count: x.hand.length, bot: x.bot, offline: x.offline, wins: x.wins || 0 })),
       hand: p.hand,
       turnId: room.phase === "playing" ? room.players[room.turn].id : null,
       turnSeq: room.turnSeq,
@@ -422,6 +424,7 @@ function removePlayer(room, pid) {
       stopTimer(room);
       room.phase = "finished";
       room.winner = { id: room.players[0].id, name: room.players[0].name };
+      room.players[0].wins = (room.players[0].wins || 0) + 1;
       room.yk = [];
       room.drawn = null;
     } else {

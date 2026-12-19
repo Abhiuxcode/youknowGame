@@ -10,7 +10,7 @@ import { TimerRing, Clock } from "../components/TurnTimer";
 import "./game.css";
 
 // Which side of your cards your profile sits on: "right" or "left"
-const PROFILE_SIDE = "right";
+const PROFILE_SIDE = "left";
 
 const COLORS = ["red", "blue", "green", "yellow"];
 const COLOR_NAMES = { red: "Crimson Red", blue: "Ocean Blue", green: "Vivid Green", yellow: "Sunny Yellow" };
@@ -45,27 +45,21 @@ function flyOffsets(from, to) {
 }
 
 // A soft curved path around the table from the player who just played to the player whose turn it is
-function buildSweep(a, b, c, dir, vp) {
-  const cx = c.left + c.width / 2;
-  const cy = c.top + c.height / 2;
-  const rx = vp.w * 0.3;
-  const ry = vp.h * 0.3;
-  const norm = (r) => {
-    const nx = (r.left + r.width / 2 - cx) / rx;
-    const ny = (r.top + r.height / 2 - cy) / ry;
-    return { th: Math.atan2(ny, nx), r: Math.hypot(nx, ny) };
-  };
-  const A = norm(a);
-  const B = norm(b);
-  let delta = B.th - A.th;
+function buildSweep(a, b, f, dir) {
+  const cx = f.left + f.width / 2;
+  const cy = f.top + f.height / 2;
+  const rx = f.width / 2;
+  const ry = f.height / 2;
+  const ang = (r) => Math.atan2((r.top + r.height / 2 - cy) / ry, (r.left + r.width / 2 - cx) / rx);
+  const A = ang(a);
+  const B = ang(b);
+  let delta = B - A;
   if (dir === 1) while (delta <= 0.05) delta += Math.PI * 2;
   else while (delta >= -0.05) delta -= Math.PI * 2;
   const pts = [];
   for (let i = 0; i <= 48; i++) {
-    const t = 0.08 + 0.84 * (i / 48);
-    const th = A.th + delta * t;
-    const r = A.r + (B.r - A.r) * t;
-    pts.push({ x: cx + rx * r * Math.cos(th), y: cy + ry * r * Math.sin(th) });
+    const th = A + delta * (0.06 + 0.88 * (i / 48));
+    pts.push({ x: cx + rx * Math.cos(th), y: cy + ry * Math.sin(th) });
   }
   const d = pts.map((p, i) => `${i ? "L" : "M"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
   const last = pts[pts.length - 1];
@@ -165,6 +159,7 @@ export default function Game({ state }) {
   const [, setTick] = useState(0);
   const refs = useRef({});
   const ringRef = useRef(null);
+  const feltRef = useRef(null);
   const discardRef = useRef(null);
   const drawRef = useRef(null);
   const handRef = useRef(null);
@@ -280,9 +275,10 @@ export default function Game({ state }) {
     if (!prev || !turnId || prev === turnId) return;
     const a = refs.current[prev]?.getBoundingClientRect();
     const b = refs.current[turnId]?.getBoundingClientRect();
-    const c = ringRef.current?.getBoundingClientRect();
+    const c = feltRef.current?.getBoundingClientRect();
+     if (!a || !b || !c) return;
     if (!a || !b || !c) return;
-    setSweep(buildSweep(a, b, c, direction, vp));
+    setSweep(buildSweep(a, b, c, direction));
     const t = setTimeout(() => setSweep(null), 1900);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -546,7 +542,7 @@ export default function Game({ state }) {
       </div>
 
       <div className="arena">
-        <div className="felt" />
+        <div className="felt" ref={feltRef} />
 
         {others.map((p, j) => {
           const slot = slots[j];
@@ -578,15 +574,15 @@ export default function Game({ state }) {
         <div className="arena-band">
           <div className="piles">
             <div className="ring" ref={ringRef}>
-              <div className="ring-flip" style={{ transform: direction === 1 ? "scaleX(1)" : "scaleX(-1)" }}>
-                <svg className="ring-spin" viewBox="0 0 100 100">
+               <div className="ring-flip" key={direction}>
++                <svg className={direction === 1 ? "ring-spin" : "ring-spin ccw"} viewBox="0 0 100 100">
                   <defs>
                     <marker id="yk-arrow" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto">
                       <path d="M0 0 L4 2 L0 4 z" fill="rgba(255,255,255,0.6)" />
                     </marker>
                   </defs>
                   <path
-                    d="M 93.23 65.73 A 46 46 0 0 1 10.16 73"
+                    d={direction === 1 ? "M 93.23 65.73 A 46 46 0 0 1 10.16 73" : "M 10.16 73 A 46 46 0 0 0 93.23 65.73"}
                     fill="none"
                     stroke="rgba(255,255,255,0.4)"
                     strokeWidth="6"
@@ -594,7 +590,7 @@ export default function Game({ state }) {
                     markerEnd="url(#yk-arrow)"
                   />
                   <path
-                    d="M 6.78 34.27 A 46 46 0 0 1 89.84 27"
+                    d={direction === 1 ? "M 6.78 34.27 A 46 46 0 0 1 89.84 27" : "M 89.84 27 A 46 46 0 0 0 6.78 34.27"}
                     fill="none"
                     stroke="rgba(255,255,255,0.4)"
                     strokeWidth="6"
